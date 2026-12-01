@@ -23,9 +23,23 @@ Task links use `/mimic-universe/#run=aki__variant_2`. Old root links such as `/#
 
 ## Harness overview
 
-The overview switches between EHRQA, MedEnv simulated consultations, and ICU early warning. It shows the shared agent loop and the task-specific case input, tools, and evaluator. The MedEnv view distinguishes the doctor agent from the LLM patient and examination simulators. These are architecture illustrations; the recorded EHRQA trajectories below remain unchanged.
+The task switcher changes the architecture **and** the trajectory viewer together:
 
-The overview supports keyboard tabs, collapse/expand, mobile horizontal scrolling, and a shortcut to the existing replay. `#run=sofa__variant_0&harness=medenv` selects a task and an architecture view independently.
+- EHRQA: the original 13 clinical calculation trajectories, unchanged.
+- MedEnv: all 5 recorded consultation trials. Doctor questions, LLM patient replies, examination results and submitted diagnoses have separate role icons. The replay shows the recorded responses, including missing exams and incorrect diagnoses (1/5 matched by the original judge).
+- ICU early warning: 3 complete recordings from the 300-case test batch, selected by ascending case ID. The final panel shows each risk probability, reference label and cited evidence; these examples are not a new benchmark summary.
+
+The overview supports keyboard tabs, collapse/expand, mobile horizontal scrolling, and a shortcut to the selected replay. Both URL parameters refer to the same task family, e.g. `#run=medenv__20000057&harness=medenv`. Legacy EHRQA links continue to work. A conflicting run ID is normalized to a case from the explicitly requested family. Switching stops playback, resets searches and filters, and remembers the last case in each family. Refreshing or changing the hash restores the selected family and case.
+
+`assets/trajectory.js` implements the shared player. EHRQA data stays embedded in the page; `assets/trajectories/{medenv,icu}.json` loads on demand and is cached. Failed loads can be retried, and a late response from a previous selection cannot replace the current one.
+
+The extra bundles are exported from the recorded `20261120T060711Z-medenv-d1be47` and `20261120T135146Z-icu-round-2177b5` batches:
+
+```bash
+python3 mimic-universe/scripts/export_harness_trajectories.py /path/to/mimic-universe/runs
+```
+
+The export preserves recorded clinical actions, observations, model-visible messages, timings and evaluation. It omits opaque provider `response_items`, local endpoints/paths and simulator-only case context. Replaying a trajectory does not call an LLM or run a clinical tool.
 
 The doctor, patient, lab, and record icons are original vector drawings. Regenerate the shared diagrams with:
 
@@ -36,5 +50,8 @@ python3 mimic-universe/assets/harness/build_diagrams.py
 The same MedEnv diagram is used in the presentation. Browser checks require an existing Playwright installation:
 
 ```bash
-node mimic-universe/tests/harness.browser.cjs mimic-universe/index.html
+# Serve the repository over HTTP so on-demand JSON loading works.
+python3 -m http.server 8765
+# In another terminal:
+node mimic-universe/tests/harness.browser.cjs http://localhost:8765/mimic-universe/
 ```
