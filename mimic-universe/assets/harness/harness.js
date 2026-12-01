@@ -3,9 +3,9 @@
   const root = document.getElementById('harness-overview');
   if (!root) return;
   const routes = {
-    ehrqa: { name: '临床计算 · EHRQA', description: '只读 SQL 查询原始病历、参考训练样例，再提交数值答案。下方同步回放 13 道题的真实执行过程。' },
-    medenv: { name: '模拟问诊 · MedEnv', description: '同一个 Agent 扮演医生，调用 LLM 病人模拟器与检查模拟器，再提交诊断并独立评分；下方可回放 5 个病例的真实问答。' },
-    icu: { name: 'ICU 早期预警', description: '固定观察时点，查询已发生的记录，输出风险概率和依据；下方展示测试集中 3 个病例的取证与风险评估过程。' }
+    ehrqa: { name: '临床计算 · EHRQA' },
+    medenv: { name: '模拟问诊 · MedEnv' },
+    icu: { name: 'ICU 早期预警' }
   };
   const tabs = [...root.querySelectorAll('[data-harness-route]')];
   const panel = root.querySelector('[role="tabpanel"]');
@@ -28,10 +28,8 @@
     panel.setAttribute('aria-labelledby', `harness-tab-${key}`);
     image.src = `assets/harness/harness-${key}.svg`;
     image.alt = `MIMIC Universe Harness 接入示意：${routes[key].name}。任务与病例、通用 Agent 运行循环、任务工具、输出与独立评测。`;
-    root.querySelector('#harness-route-name').textContent = routes[key].name;
-    root.querySelector('#harness-route-description').textContent = routes[key].description;
     root.dataset.route = key;
-    root.querySelector('.harness-replay-link').textContent = `查看${key==='medenv'?'问诊':key==='icu'?'预警':'EHRQA'}真实轨迹 ↓`;
+    root.querySelector('.harness-replay-link').textContent = `查看${key==='medenv'?'问诊':key==='icu'?'预警':'EHRQA'}轨迹 ↓`;
     if (updateURL) {
       window.mimicReplay.selectRoute(key);
     }

@@ -28,9 +28,9 @@ button{transition:background-color 150ms ease,border-color 150ms ease,color 150m
 @media(hover:hover) and (pointer:fine){.task-item:hover,.filters button:hover{background:var(--blue-soft)}.controls button:hover:not(:disabled){background:var(--blue-soft)}.controls .primary:hover:not(:disabled){background:var(--blue)}.text-button:hover{color:var(--blue);text-decoration:underline;text-underline-offset:4px}}
 @media(prefers-reduced-motion:reduce){button,.primary,.event>summary .chevron{transition:none!important}.click-ripple{display:none}}
 </style>
-<link rel="stylesheet" href="assets/harness/harness.css">
+<link rel="stylesheet" href="assets/harness/harness.css?v=20261201-clean">
 <link rel="stylesheet" href="assets/trajectory.css">
-<script src="assets/harness/harness.js" defer></script>
+<script src="assets/harness/harness.js?v=20261201-clean" defer></script>
 </head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
@@ -60,24 +60,19 @@ button{transition:background-color 150ms ease,border-color 150ms ease,color 150m
 <main class="page">
 <section class="harness-overview" id="harness-overview" aria-labelledby="harness-title">
  <header class="harness-header">
-  <div><div class="harness-kicker">MIMIC Universe / Extensible Harness</div>
-   <h1 id="harness-title">一套 Harness，接入不同医疗任务</h1>
-   <p>任务、工具和评分器可以替换；上下文管理、决策循环与轨迹记录共同复用。</p>
-  </div>
+  <h1 id="harness-title">Agent Harness</h1>
   <button class="harness-toggle" id="harness-toggle" aria-expanded="true" aria-controls="harness-body">收起架构</button>
  </header>
  <div id="harness-body">
   <div class="harness-tabs" role="tablist" aria-label="选择任务接入示意">
-   <button class="harness-tab" id="harness-tab-ehrqa" data-harness-route="ehrqa" role="tab" aria-selected="false" aria-controls="harness-panel" tabindex="-1"><img src="assets/harness/icon-database.svg" alt=""><span><strong>临床计算 · EHRQA</strong><span>已接入 · 13 题真实回放</span></span></button>
-   <button class="harness-tab" id="harness-tab-medenv" data-harness-route="medenv" role="tab" aria-selected="true" aria-controls="harness-panel" tabindex="0"><img src="assets/harness/icon-doctor.svg" alt=""><span><strong>模拟问诊 · MedEnv</strong><span>已接入 · 5 例真实问诊</span></span></button>
-   <button class="harness-tab" id="harness-tab-icu" data-harness-route="icu" role="tab" aria-selected="false" aria-controls="harness-panel" tabindex="-1"><img src="assets/harness/icon-monitor.svg" alt=""><span><strong>ICU 早期预警</strong><span>已接入 · 3 条预警回放</span></span></button>
+   <button class="harness-tab" id="harness-tab-ehrqa" data-harness-route="ehrqa" role="tab" aria-selected="false" aria-controls="harness-panel" tabindex="-1"><img src="assets/harness/icon-database.svg" alt=""><span><strong>临床计算 · EHRQA</strong></span></button>
+   <button class="harness-tab" id="harness-tab-medenv" data-harness-route="medenv" role="tab" aria-selected="true" aria-controls="harness-panel" tabindex="0"><img src="assets/harness/icon-doctor.svg" alt=""><span><strong>模拟问诊 · MedEnv</strong></span></button>
+   <button class="harness-tab" id="harness-tab-icu" data-harness-route="icu" role="tab" aria-selected="false" aria-controls="harness-panel" tabindex="-1"><img src="assets/harness/icon-monitor.svg" alt=""><span><strong>ICU 早期预警</strong></span></button>
   </div>
   <div class="harness-panel" id="harness-panel" role="tabpanel" aria-labelledby="harness-tab-medenv" tabindex="0">
-   <div class="harness-caption"><strong id="harness-route-name">模拟问诊 · MedEnv</strong><p id="harness-route-description">同一个 Agent 扮演医生，调用 LLM 病人模拟器与检查模拟器，再提交诊断并独立评分。</p></div>
-   <p class="harness-mobile-hint">左右滑动查看完整架构图</p>
    <div class="harness-diagram-scroll"><img class="harness-diagram" src="assets/harness/harness-medenv.svg" width="1440" height="540" alt="MIMIC Universe 模拟问诊接入示意：任务与病例、共享运行框架、病人和检查模拟器、独立诊断评测。"></div>
   </div>
-  <div class="harness-bottom"><p><b>扩展任务，复用框架。</b> 选择任务后，架构、病例列表与真实轨迹同步切换。</p><button class="harness-replay-link">查看当前任务真实轨迹 ↓</button></div>
+  <div class="harness-bottom"><button class="harness-replay-link">查看轨迹 ↓</button></div>
  </div>
 </section>
 
