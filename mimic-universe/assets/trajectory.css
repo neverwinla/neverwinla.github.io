@@ -30,3 +30,7 @@
 @media(max-width:720px){.pane-header{gap:8px}.pane-header .role-avatar{width:29px;height:34px}.pane-header h2{font-size:15px}.viewer[data-route="medenv"] .stream{height:325px}.risk-results{grid-template-columns:1fr;gap:18px}.risk-result+.risk-result{border-top:1px solid var(--line);padding-top:14px}.consultation-event .stream-command,.consultation-event .stream-output{font-size:14px;padding:11px 12px}.replay-event header{gap:7px}.replay-event header .role-avatar{width:26px;height:32px}}
 .replay-board:fullscreen .stream{height:auto;min-height:0}
 @media(max-width:720px){.replay-board:fullscreen .stream{height:32vh;flex:none}}
+.translate-toggle{white-space:nowrap;min-width:94px}
+.translate-toggle[aria-pressed="true"]{background:var(--blue-soft);border-color:var(--blue);color:var(--blue)}
+.is-translated .stream-output,.is-translated .thought-block{font-family:var(--sans);line-height:1.85}
+@media(max-width:720px){.controls .translate-toggle{margin-left:auto}.controls #fullscreen{margin-left:0}}

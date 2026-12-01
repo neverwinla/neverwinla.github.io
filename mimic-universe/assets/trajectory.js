@@ -13,6 +13,72 @@ const ehrqaBundle = JSON.parse($('#trajectory-data').textContent);
 let bundle = ehrqaBundle, runs = [], activeRoute = 'ehrqa', routeVersion = 0;
 const bundleCache = new Map([['ehrqa', Promise.resolve(ehrqaBundle)]]);
 const rememberedRuns = new Map();
+const translationCache = new Map(), translationRequests = new Map();
+let language = 'original', translationBusy = false, translationRequest = 0;
+const untranslatedFields = new Set(['id','ref','record_id','call_id','tool_call_id','source','section','unit','units','unitname','unit_name','valueuom','rateuom','amountuom','statusdescription','route','category','gender','race','insurance','admission_type','admission_location','first_icu_unit','last_careunit','first_careunit']);
+function translatedText(value){
+ if(typeof value!=='string'||language!=='zh-CN')return value;
+ const map=translationCache.get(activeRoute);
+ return map?.get(value)??value;
+}
+function translatedValue(value,key=''){
+ if(language!=='zh-CN'||untranslatedFields.has(key)||key.endsWith('_id')||key.endsWith('_ids'))return value;
+ if(Array.isArray(value))return value.map(v=>translatedValue(v,key));
+ if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,translatedValue(v,k)]));
+ return translatedText(value);
+}
+const translatedDisplay = (value,key='') => display(translatedValue(value,key));
+const uiText = (original,chinese) => language==='zh-CN'?chinese:original;
+async function loadTranslations(route){
+ if(translationCache.has(route))return;
+ if(!translationRequests.has(route)){
+  const request=fetch(`assets/translations/${route}.zh-CN.json?v=20261201`).then(response=>{if(!response.ok)throw new Error(`HTTP ${response.status}`);return response.json()}).then(data=>{
+   if(data?.version!==1||!data.translations||typeof data.translations!=='object'||Array.isArray(data.translations)||Object.values(data.translations).some(v=>typeof v!=='string'))throw new Error('Invalid translations');
+   translationCache.set(route,new Map(Object.entries(data.translations)));
+  }).finally(()=>translationRequests.delete(route));
+  translationRequests.set(route,request);
+ }
+ return translationRequests.get(route);
+}
+function updateTranslationButton(){
+ const button=$('#translate');if(!button)return;
+ button.disabled=translationBusy;
+ button.textContent=translationBusy?'加载中文…':language==='zh-CN'?'显示原文':'翻译为中文';
+ button.setAttribute('aria-pressed',String(language==='zh-CN'));
+ button.setAttribute('aria-busy',String(translationBusy));
+ button.title=language==='zh-CN'?'切换当前轨迹为原文':'切换当前轨迹为中文';
+ $('#replay-board')?.classList.toggle('is-translated',language==='zh-CN');
+}
+function refreshLanguage(){
+ if(!run()||!$('#play'))return;
+ pause();
+ const scrollY=window.scrollY;
+ const scrolls=['agent-stream','environment-stream'].map(id=>{const el=$('#'+id);return {id,ratio:el.scrollHeight>el.clientHeight?el.scrollTop/(el.scrollHeight-el.clientHeight):0}});
+ resetStreams();renderTimeline();renderPlayer();
+ const original=$('.original-question');if(original){original.textContent=translatedText(question(run()));original.lang=language==='zh-CN'?'zh-CN':'en'}
+ $('#flow-thought').textContent=activeRoute==='ehrqa'?uiText('Thinking','思考'):'医生判断';
+ $('#flow-action').textContent=activeRoute==='ehrqa'?uiText('Tool call','调用工具'):activeRoute==='medenv'?'提问 / 检查':'查询记录';
+ $('#flow-output').textContent=activeRoute==='ehrqa'?uiText('Response','工具返回'):'获取反馈';
+ updateTranslationButton();
+ for(const {id,ratio} of scrolls){const el=$('#'+id);el.scrollTop=ratio*(el.scrollHeight-el.clientHeight)}
+ window.scrollTo({top:scrollY,behavior:'instant'});
+}
+async function toggleTranslation(){
+ if(!run()||translationBusy)return;
+ pause();
+ const request=++translationRequest, route=activeRoute;
+ if(language==='zh-CN'){language='original';refreshLanguage();return}
+ translationBusy=true;updateTranslationButton();
+ try{
+  await loadTranslations(route);
+  if(request!==translationRequest||route!==activeRoute)return;
+  language='zh-CN';translationBusy=false;refreshLanguage();
+ }catch{
+  if(request!==translationRequest||route!==activeRoute)return;
+  translationBusy=false;updateTranslationButton();toast('中文加载失败，请点击重试');
+ }
+}
+
 const routeInfo = {
  ehrqa: {name:'临床计算 · EHRQA', batch:'EHRQA · MIMIC-IV', doctor:'Agent', environment:'Environment', icon:'database'},
  medenv: {name:'模拟问诊 · MedEnv', batch:'MedEnv · 5 例问诊试跑', doctor:'医生 Agent', environment:'患者 / 检查模拟器', icon:'patient'},
@@ -38,6 +104,7 @@ async function selectRoute(key, requested){
   return;
  }
  const version=++routeVersion;
+ ++translationRequest;translationBusy=false;
  pause();resetUiMotion();activeRoute=key;runs=[];state.run=0;state.time=0;state.step=-1;
  state.total=0;state.schedule=[];state.elements=[];state.lastIndex=-1;state.evaluationOpen=false;
  state.filter=state.eventFilter='all';$('#task-search').value='';$('#event-search').value='';
@@ -53,10 +120,16 @@ async function selectRoute(key, requested){
   const loaded=await bundleCache.get(key);
   if(version!==routeVersion)return;
   if(!Array.isArray(loaded?.runs)||!loaded.runs.length)throw new Error('Empty trajectories');
+  let translationFailed=false;
+  if(language==='zh-CN'){
+   try{await loadTranslations(key)}catch{if(version!==routeVersion)return;language='original';translationFailed=true}
+   if(version!==routeVersion)return;
+  }
   bundle=loaded;runs=loaded.runs;renderBatch();
   const id=requested||rememberedRuns.get(key)||(key==='ehrqa'?'sofa__variant_0':key==='medenv'?'medenv__20000057':null);
   const index=runs.findIndex(r=>r.id===id);selectRun(index<0?0:index);
   $('#export').disabled=false;$('.viewer').setAttribute('aria-busy','false');
+  if(translationFailed)toast('中文加载失败，请点击按钮重试');
  }catch(error){
   if(version!==routeVersion)return;
   $('.viewer').setAttribute('aria-busy','false');
@@ -118,6 +191,22 @@ function responseText(s){
  const o=outcome(s);
  if(activeRoute==='medenv'&&!failed(s)&&o&&typeof o==='object')return display(o.result??o.final_response??o);
  return display(o);
+}
+const shownThinking = s => translatedText(thinking(s));
+function shownCommand(s){
+ if(sql(s))return sql(s);
+ if(activeRoute==='medenv')return translatedText(commandText(s));
+ // Literal tool parameters stay as recorded; only narrative rationales are translated.
+ const translateRationale=value=>{
+  if(Array.isArray(value))return value.map(translateRationale);
+  if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,k==='rationale'?translatedText(v):translateRationale(v)]));
+  return value;
+ };
+ return json(translateRationale(params(s)));
+}
+function shownResponse(s){
+ if(activeRoute==='medenv')return translatedText(responseText(s));
+ return translatedDisplay(outcome(s));
 }
 function stepRole(s,response=false){
  const n=name(s);
@@ -290,15 +379,15 @@ function renderRun(){
  $('#records').hidden=false;$('#records').open=false;$('#event-search').value='';$('#timeline').replaceChildren();
  $('#record-count').textContent=`${r.steps.length} 步 · 完整输入与返回`;
  $('#run-page').innerHTML=`
- <div class="run-heading"><div><div class="task-label">当前任务<span>${esc(routeInfo[activeRoute].name)}</span></div><div class="task-id">${esc(taskID(r))} · ${esc(type(r))}</div><h1 class="question">${esc(questionTitle(r))}</h1>${questionTranslations.has(question(r))||activeRoute==='medenv'?`<p class="original-question" lang="en">${esc(question(r))}</p>`:''}<div class="run-meta"><span>${r.steps.length} 次交互</span><span>运行 ${seconds(res.duration_seconds)}</span><span>${fmt((usage.input_tokens||0)+(usage.output_tokens||0))} tokens</span><button id="task-toggle" class="text-button" aria-expanded="false">原始任务与提示词 ↗</button><button id="evaluation-toggle" class="text-button" aria-expanded="false">查看评测 ↗</button><button id="config-toggle" class="text-button" aria-expanded="false">运行配置 ↗</button></div></div><div class="heading-actions"><button id="play" class="primary">${icon('play')} 播放轨迹</button></div></div>
+ <div class="run-heading"><div><div class="task-label">当前任务<span>${esc(routeInfo[activeRoute].name)}</span></div><div class="task-id">${esc(taskID(r))} · ${esc(type(r))}</div><h1 class="question">${esc(questionTitle(r))}</h1>${questionTranslations.has(question(r))||activeRoute==='medenv'?`<p class="original-question" lang="${language==='zh-CN'?'zh-CN':'en'}">${esc(translatedText(question(r)))}</p>`:''}<div class="run-meta"><span>${r.steps.length} 次交互</span><span>运行 ${seconds(res.duration_seconds)}</span><span>${fmt((usage.input_tokens||0)+(usage.output_tokens||0))} tokens</span><button id="task-toggle" class="text-button" aria-expanded="false">原始任务与提示词 ↗</button><button id="evaluation-toggle" class="text-button" aria-expanded="false">查看评测 ↗</button><button id="config-toggle" class="text-button" aria-expanded="false">运行配置 ↗</button></div></div><div class="heading-actions"><button id="play" class="primary">${icon('play')} 播放轨迹</button></div></div>
  ${description.details}
  <pre id="task-document" class="document" hidden></pre><pre id="config-document" class="document" hidden></pre>
  <section class="replay-board" id="replay-board" aria-label="轨迹播放器">
  <div class="play-task"><strong>当前任务：${esc(questionTitle(r))}</strong>${description.patient?`<span>${esc(description.patient)}</span>`:''}</div>
- <div class="flow-bar"><span id="flow-thought">${activeRoute==='ehrqa'?'Thinking':'医生判断'}</span><span class="connector"><i id="flow-a"></i></span><span id="flow-action">${activeRoute==='medenv'?'提问 / 检查':activeRoute==='icu'?'查询记录':'Tool call'}</span><span class="connector"><i id="flow-b"></i></span><span id="flow-output">${activeRoute==='ehrqa'?'Response':'获取反馈'}</span><span id="play-state" role="status">READY</span></div>
+ <div class="flow-bar"><span id="flow-thought">${activeRoute==='ehrqa'?uiText('Thinking','思考'):'医生判断'}</span><span class="connector"><i id="flow-a"></i></span><span id="flow-action">${activeRoute==='medenv'?'提问 / 检查':activeRoute==='icu'?'查询记录':uiText('Tool call','调用工具')}</span><span class="connector"><i id="flow-b"></i></span><span id="flow-output">${activeRoute==='ehrqa'?uiText('Response','工具返回'):'获取反馈'}</span><span id="play-state" role="status">READY</span></div>
  <div class="replay-panes"><section class="pane agent-pane"><header class="pane-header">${avatar('doctor')}<h2>${routeInfo[activeRoute].doctor}</h2><span class="pane-state" id="agent-state">READY</span></header><div class="stream" id="agent-stream" tabindex="0" aria-label="Agent 思考与工具调用"></div><footer class="pane-footer"><span id="agent-count">0 calls</span></footer></section>
  <section class="pane environment-pane"><header class="pane-header">${avatar(routeInfo[activeRoute].icon)}<h2>${routeInfo[activeRoute].environment}</h2><span class="pane-state" id="environment-state">WAITING</span></header><div class="stream" id="environment-stream" tabindex="0" aria-label="工具返回记录"></div><footer class="pane-footer"><span id="response-count">0 responses</span><label class="follow-label"><input id="follow" type="checkbox" checked>跟随输出</label></footer></section></div>
- <div class="playback"><div class="step-track" id="step-track" aria-label="跳转步骤"></div><div class="controls"><button id="play-bottom" class="primary">${icon('play')} 播放</button><button id="restart" title="从头播放">${icon('restart')}</button><button id="prev" title="上一步 (K)" aria-label="上一步">${icon('prev')}</button><button id="next" title="下一步 (J)" aria-label="下一步">${icon('next')}</button><label class="seek-wrap"><input id="seek" type="range" min="0" max="${state.total}" step="0.01" value="0" aria-label="回放进度"><span id="clock" class="clock" title="回放时间；实际运行耗时见任务栏"></span></label><label class="speed-label"><span>速度</span><select id="speed" aria-label="回放速度"><option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label><button id="fullscreen">全屏</button></div><div class="playback-note"><span id="player-counter">准备就绪</span></div></div>
+ <div class="playback"><div class="step-track" id="step-track" aria-label="跳转步骤"></div><div class="controls"><button id="play-bottom" class="primary">${icon('play')} 播放</button><button id="restart" title="从头播放">${icon('restart')}</button><button id="prev" title="上一步 (K)" aria-label="上一步">${icon('prev')}</button><button id="next" title="下一步 (J)" aria-label="下一步">${icon('next')}</button><label class="seek-wrap"><input id="seek" type="range" min="0" max="${state.total}" step="0.01" value="0" aria-label="回放进度"><span id="clock" class="clock" title="回放时间；实际运行耗时见任务栏"></span></label><label class="speed-label"><span>速度</span><select id="speed" aria-label="回放速度"><option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label><button id="translate" class="translate-toggle" aria-pressed="false">翻译为中文</button><button id="fullscreen">全屏</button></div><div class="playback-note"><span id="player-counter">准备就绪</span></div></div>
  <section id="evaluation" class="evaluation" hidden aria-label="最终评测"></section>
  </section>`;
  const system=(r.steps[0]?.messages||[]).filter(m=>m.role==='system').map(m=>display(m.content)).join('\n\n');
@@ -306,6 +395,7 @@ function renderRun(){
  const {task:ignored,...config}=r.metadata||{};$('#config-document').textContent=json({...config,result:res});
  for(const id of ['task','config'])$('#'+id+'-toggle').onclick=()=>{const el=$('#'+id+'-document');const show=toggleDisclosure(el);$('#'+id+'-toggle').setAttribute('aria-expanded',String(show))};
  $('#evaluation-toggle').onclick=()=>{state.evaluationOpen=!state.evaluationOpen;renderEvaluation();if(state.evaluationOpen)$('#evaluation').scrollIntoView({block:'nearest',behavior:'smooth'})};
+ $('#translate').onclick=toggleTranslation;updateTranslationButton();
  $('#play').onclick=togglePlay;$('#play-bottom').onclick=togglePlay;$('#restart').onclick=()=>{seek(0);setPlaying(true)};
  $('#prev').onclick=()=>jump(state.step-1);$('#next').onclick=()=>jump(state.step+1);
  $('#seek').oninput=e=>seek(Number(e.target.value));$('#speed').value=String(state.speed);$('#speed').onchange=e=>state.speed=Number(e.target.value);
@@ -330,7 +420,7 @@ function createReplayEvent(s,index){
  const article=document.createElement('article');article.className='replay-event';article.dataset.index=index;
  const heading=(response=false)=>{const role=stepRole(s,response);return `<header>${role?avatar(role.icon):''}<span>${String(index+1).padStart(2,'0')}</span><strong>${esc(role?.label||name(s))}${role?`<small>${esc(name(s))}</small>`:''}</strong><span class="event-status"></span></header>`};
  if(activeRoute==='medenv')article.classList.add('consultation-event');
- article.innerHTML=heading()+`${thinking(s)?'<div class="thought-section"><div class="stream-label">Thinking</div><div class="stream-thought"></div></div>':''}<div class="command-section" hidden><div class="stream-label">${sql(s)?'SQL':activeRoute==='medenv'?(name(s)==='ask_patient'?'向患者提问':name(s)==='request_exam'?'检查申请':'诊断结论'):'Tool arguments'}</div><pre class="stream-command"></pre></div><div class="stream-footer" hidden>${seconds(s.model_seconds)} model · ${fmt(s.usage?.input_tokens)} in / ${fmt(s.usage?.output_tokens)} out</div>`;
+ article.innerHTML=heading()+`${thinking(s)?`<div class="thought-section"><div class="stream-label">${uiText('Thinking','思考')}</div><div class="stream-thought"></div></div>`:''}<div class="command-section" hidden><div class="stream-label">${sql(s)?'SQL':activeRoute==='medenv'?(name(s)==='ask_patient'?'向患者提问':name(s)==='request_exam'?'检查申请':'诊断结论'):uiText('Tool arguments','工具参数')}</div><pre class="stream-command"></pre></div><div class="stream-footer" hidden>${seconds(s.model_seconds)} model · ${fmt(s.usage?.input_tokens)} in / ${fmt(s.usage?.output_tokens)} out</div>`;
  const response=document.createElement('article');response.className='replay-event'+(failed(s)?' failed':'');response.dataset.index=index;response.innerHTML=heading(true);response.hidden=true;
  if(activeRoute==='medenv'){
   response.classList.add('consultation-event');
@@ -361,9 +451,9 @@ function updateReplayEvent(index,elapsed,complete=false){
  if(complete){tp=ap=op=1}else if(reducedMotion.matches){tp=tp>0?1:0;ap=ap>0?1:0;op=op>0?1:0}
  const outputStarted=complete||elapsed>timing.thought+timing.action;
  el.outputStarted=outputStarted;
- revealText(el.thought,thinking(s),tp);
+ revealText(el.thought,shownThinking(s),tp);
  $('.command-section',el.article).hidden=!(complete||elapsed>=timing.thought);
- revealText(el.command,commandText(s),ap,Boolean(sql(s)));
+ revealText(el.command,shownCommand(s),ap,Boolean(sql(s)));
  el.response.hidden=!outputStarted;
  if(outputStarted){
   if(el.table){
@@ -372,11 +462,11 @@ function updateReplayEvent(index,elapsed,complete=false){
     const tbody=$('tbody',el.response);
     if(visible<el.rowCount)tbody.replaceChildren();
     const from=visible<el.rowCount?0:Math.max(0,el.rowCount);
-    for(let i=from;i<visible;i++){const tr=document.createElement('tr');for(const cell of rows[i]){const td=document.createElement('td');td.textContent=display(cell);td.title=display(cell);tr.append(td)}tbody.append(tr)}
+    for(let i=from;i<visible;i++){const tr=document.createElement('tr');for(const [column,cell] of rows[i].entries()){const td=document.createElement('td');td.textContent=translatedDisplay(cell,el.table.columns[column]);td.title=display(cell);tr.append(td)}tbody.append(tr)}
     el.rowCount=visible;
     $('.table-note',el.response).textContent=`${visible} / ${rows.length} rows · ${el.table.columns.length} columns${el.table.truncated?' · 原始返回已截断':''}`;
    }
-  }else revealText(el.output,responseText(s),op);
+  }else revealText(el.output,shownResponse(s),op);
  }
  const done=complete||elapsed>=timing.duration-timing.hold;
  $('.stream-footer',el.article).hidden=ap<1;$('.stream-footer',el.response).hidden=!done;
@@ -454,37 +544,38 @@ function renderEvaluation(){
  const r=run(),ev=r.evaluation,c=correct(r),res=r.result||{};
  const visible=state.evaluationOpen||(state.total>0&&state.time>=state.total);
  panel.hidden=!visible;$('#evaluation-toggle').setAttribute('aria-expanded',String(visible));
- if(panel.dataset.run===r.id)return;
- panel.dataset.run=r.id;panel.classList.toggle('incorrect',c===false);
+ const evaluationKey=`${r.id}:${language}`;
+ if(panel.dataset.run===evaluationKey)return;
+ panel.dataset.run=evaluationKey;panel.classList.toggle('incorrect',c===false);
  if(activeRoute==='icu'){
   const probability=v=>v==null?'已发生 / 不适用':`${(v*100).toFixed(1)}%`;
   const label=v=>v==null?'不适用':v===1?'发生':'未发生';
-  panel.innerHTML=`<h3>风险预测与真实标签</h3><div class="risk-results">${Object.entries(riskNames).map(([key,title])=>`<div class="risk-result"><strong>${esc(title)}</strong><div class="risk-probability">${probability(ev?.predictions?.[key])}</div><div class="muted small">真实标签：${label(ev?.labels?.[key])}</div><p>${esc(res.submission?.[key]?.rationale||'')}</p><details><summary>支持证据</summary><p>${esc((res.submission?.[key]?.evidence||[]).join(' · '))}</p></details></div>`).join('')}</div>`;
+  panel.innerHTML=`<h3>风险预测与真实标签</h3><div class="risk-results">${Object.entries(riskNames).map(([key,title])=>`<div class="risk-result"><strong>${esc(title)}</strong><div class="risk-probability">${probability(ev?.predictions?.[key])}</div><div class="muted small">真实标签：${label(ev?.labels?.[key])}</div><p>${esc(translatedText(res.submission?.[key]?.rationale||''))}</p><details><summary>支持证据</summary><p>${esc((res.submission?.[key]?.evidence||[]).join(' · '))}</p></details></div>`).join('')}</div>`;
   return;
  }
  const submitted=ev?.answer??ev?.prediction??res.submission?.answer??res.submission;
- const answer=(value,label)=>`<span class="answer">${label}<span class="answer-value${display(value).length>12?' long':''}">${esc(display(value))}</span></span>`;
+ const answer=(value,label)=>`<span class="answer">${label}<span class="answer-value${display(value).length>12?' long':''}">${esc(translatedDisplay(value))}</span></span>`;
  panel.innerHTML=`<h3>最终评测</h3><span class="verdict-label ${c===true?'good':c===false?'bad':''}">${c===true?(activeRoute==='medenv'?'✓ Judge 判定匹配':'✓ 答案正确'):c===false?(activeRoute==='medenv'?'× Judge 判定不匹配':'× 答案不匹配'):'未评分'}</span>${answer(submitted,'Agent')}${answer(ev?.gold,'Reference')}`;
 }
 function outputHTML(s){
- const o=outcome(s);if(failed(s))return `<pre class="error-box">${esc(display(o))}</pre>`;
+ const o=outcome(s);if(failed(s))return `<pre class="error-box">${esc(translatedDisplay(o))}</pre>`;
  if(o==null)return '<div class="muted">此步骤没有记录工具返回。</div>';
  let columns,rows;if(Array.isArray(o.columns)&&Array.isArray(o.rows)){columns=o.columns;rows=o.rows}else if(Array.isArray(o.examples)&&o.examples.length){columns=Object.keys(o.examples[0]);rows=o.examples.map(row=>columns.map(c=>row[c]));}
- if(columns&&rows){return `<div class="table-wrap"><table><thead><tr>${columns.map(c=>`<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.slice(0,100).map(row=>`<tr>${row.map(cell=>`<td title="${esc(display(cell))}">${esc(display(cell))}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="table-note">${fmt(o.row_count??rows.length)} rows · ${columns.length} columns${o.truncated?' · 原始工具返回已截断':''}${rows.length>100?' · 预览前 100 行，完整内容见原始记录':''}</div>`;}
- return `<pre class="code-block">${esc(display(o))}</pre>`;
+ if(columns&&rows){return `<div class="table-wrap"><table><thead><tr>${columns.map(c=>`<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.slice(0,100).map(row=>`<tr>${row.map((cell,j)=>`<td title="${esc(display(cell))}">${esc(translatedDisplay(cell,columns[j]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="table-note">${fmt(o.row_count??rows.length)} rows · ${columns.length} columns${o.truncated?' · 原始工具返回已截断':''}${rows.length>100?' · 预览前 100 行，完整内容见原始记录':''}</div>`;}
+ return `<pre class="code-block">${esc(translatedDisplay(o))}</pre>`;
 }
 function eventContent(s,index){
- const p=params(s),query=sql(s),thought=thinking(s);
- return `${thought?`<div class="block-label" style="color:var(--blue)">${icon('thought')} THINKING</div><div class="thought-block">${esc(thought)}</div>`:''}<div class="spread"><div class="block-label">${icon('code')} ${query?'SQL QUERY':'TOOL ARGUMENTS'}</div><button class="text-button copy-action" title="复制工具参数" aria-label="复制工具参数">${icon('copy')}</button></div><pre class="code-block">${query?sqlHTML(query):esc(Object.keys(p).length?json(p):'{}')}</pre><div class="block-label">${icon(failed(s)?'x':'db')} ${failed(s)?'ERROR':'TOOL RESPONSE'}</div>${outputHTML(s)}<details class="raw-details model-context"><summary>模型输入 · ${(s.messages||[]).length} 条消息</summary><pre class="code-block"></pre></details><details class="raw-details raw-record"><summary>原始记录 · JSON</summary><pre class="code-block"></pre></details><div class="event-footer"><span>Model ${seconds(s.model_seconds)} · Tool ${seconds(s.tool_seconds)} · ${fmt(s.usage?.input_tokens)} in / ${fmt(s.usage?.output_tokens)} out</span><button class="replay-here">回放此步 ↗</button></div>`;
+ const p=params(s),query=sql(s),thought=shownThinking(s);
+ return `${thought?`<div class="block-label" style="color:var(--blue)">${icon('thought')} ${uiText('THINKING','思考')}</div><div class="thought-block">${esc(thought)}</div>`:''}<div class="spread"><div class="block-label">${icon('code')} ${query?'SQL QUERY':uiText('TOOL ARGUMENTS','工具参数')}</div><button class="text-button copy-action" title="复制工具参数" aria-label="复制工具参数">${icon('copy')}</button></div><pre class="code-block">${query?sqlHTML(query):esc(activeRoute==='medenv'?translatedDisplay(p):shownCommand(s))}</pre><div class="block-label">${icon(failed(s)?'x':'db')} ${failed(s)?uiText('ERROR','错误'):uiText('TOOL RESPONSE','工具返回')}</div>${outputHTML(s)}<details class="raw-details model-context"><summary>模型输入 · ${(s.messages||[]).length} 条消息</summary><pre class="code-block"></pre></details><details class="raw-details raw-record"><summary>原始记录 · JSON</summary><pre class="code-block"></pre></details><div class="event-footer"><span>Model ${seconds(s.model_seconds)} · Tool ${seconds(s.tool_seconds)} · ${fmt(s.usage?.input_tokens)} in / ${fmt(s.usage?.output_tokens)} out</span><button class="replay-here">回放此步 ↗</button></div>`;
 }
 function renderTimeline(){
  const query=$('#event-search').value.toLowerCase();const list=$('#timeline');for(const el of [...disclosures.keys()])cancelDisclosure(el,true);const previouslyOpen=new Set($$('.event[open]').map(e=>Number(e.dataset.index)));const first=!list.children.length;
  list.replaceChildren();let visible=0;
  run().steps.forEach((s,i)=>{
   if(state.eventFilter==='sql'&&!sql(s)||state.eventFilter==='error'&&!failed(s)||state.eventFilter==='dialogue'&&name(s)!=='ask_patient'||state.eventFilter==='exam'&&name(s)!=='request_exam')return;
-  if(query&&!`${name(s)} ${thinking(s)} ${json(params(s))} ${display(outcome(s))}`.toLowerCase().includes(query))return;
+  if(query&&!`${name(s)} ${thinking(s)} ${shownThinking(s)} ${json(params(s))} ${shownCommand(s)} ${display(outcome(s))} ${shownResponse(s)}`.toLowerCase().includes(query))return;
   visible++;const d=document.createElement('details');d.className=`event${i===state.step?' active':''}${failed(s)?' failed':''}${s.result?.terminal?' terminal':''}`;d.dataset.index=i;
-  d.innerHTML=`<summary><span class="event-number">${s.step??i+1}</span><span class="event-icon">${icon(failed(s)?'x':s.result?.terminal?'check':sql(s)?'db':'code')}</span><div class="event-heading"><div class="event-name">${esc(name(s))}</div><div class="event-sub">${esc(thinking(s)||display(outcome(s)))}</div></div>${failed(s)?'<span class="badge bad">error</span>':''}<span class="event-time">${seconds(s.duration_seconds)}</span>${icon('chevron','chevron')}</summary>`;
+  d.innerHTML=`<summary><span class="event-number">${s.step??i+1}</span><span class="event-icon">${icon(failed(s)?'x':s.result?.terminal?'check':sql(s)?'db':'code')}</span><div class="event-heading"><div class="event-name">${esc(name(s))}</div><div class="event-sub">${esc(shownThinking(s)||shownResponse(s))}</div></div>${failed(s)?'<span class="badge bad">error</span>':''}<span class="event-time">${seconds(s.duration_seconds)}</span>${icon('chevron','chevron')}</summary>`;
   d.addEventListener('toggle',()=>{if(!d.open||d.dataset.loaded)return;d.dataset.loaded='true';const content=document.createElement('div');content.className='event-content';content.innerHTML=eventContent(s,i);d.append(content);
    $('.copy-action',content).onclick=e=>copy(sql(s)||json(params(s)),e.currentTarget);
    $('.replay-here',content).onclick=()=>{replayStep(i)};
@@ -522,7 +613,7 @@ document.addEventListener('keydown',e=>{
  if(e.code==='Space'){e.preventDefault();togglePlay()}
 });
 window.mimicReplay={
- get ready(){return Boolean(runs.length)},get route(){return activeRoute},get runID(){return run()?.id},selectRoute,get time(){return state.time},get duration(){return state.total},get step(){return state.step},get playing(){return state.playing},
+ get ready(){return Boolean(runs.length)},get language(){return language},get translating(){return translationBusy},toggleTranslation,get route(){return activeRoute},get runID(){return run()?.id},selectRoute,get time(){return state.time},get duration(){return state.total},get step(){return state.step},get playing(){return state.playing},
  get timing(){return state.schedule.map(t=>({...t}))},seek,pause,play(){if(state.time>=state.total)seek(0);setPlaying(true)}
 };
 window.addEventListener('hashchange',()=>selectRoute(routeFromURL(),new URLSearchParams(location.hash.slice(1)).get('run')));

@@ -55,3 +55,20 @@ python3 -m http.server 8765
 # In another terminal:
 node mimic-universe/tests/harness.browser.cjs http://localhost:8765/mimic-universe/
 ```
+
+## Chinese trajectory display
+
+Click **翻译为中文** in the playback controls to switch the current recording to Chinese; click **显示原文** to switch back. It works after completion or at any paused step, preserves the playback position, and keeps the selected language across cases and task families. It also works in fullscreen and in the detailed step view.
+
+The translated layer covers recorded explanations, consultation questions/answers, examination reports, clinical text in tool results, diagnoses and ICU rationales. SQL, literal tool parameters, keys/IDs, units and numbers retain their recorded values. Raw model input, raw JSON and JSON downloads remain original.
+
+Translations for all 21 published recordings are static files under `mimic-universe/assets/translations/`. Clicking the button only loads a local site asset; it does not call an LLM or send records to an external translation service. Rendering uses exact source-string matching and escapes text in both languages.
+
+To regenerate, reuse the published translations and translate any new text through the existing authoring proxy:
+
+```bash
+python3 mimic-universe/scripts/build_translations.py --endpoint http://127.0.0.1:4141/v1 --model gpt-6.1-sol
+node mimic-universe/tests/translation.browser.cjs http://localhost:8765/mimic-universe/
+```
+
+The export checks all Arabic numeric tokens against the source. Review clinical terminology, negation, units and uncertainty in new translations before publishing.
