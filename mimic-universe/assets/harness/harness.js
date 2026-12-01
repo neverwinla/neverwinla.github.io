@@ -26,7 +26,7 @@
       tab.tabIndex = active ? 0 : -1;
     });
     panel.setAttribute('aria-labelledby', `harness-tab-${key}`);
-    image.src = `assets/harness/harness-${key}.svg`;
+    image.src = `assets/harness/harness-${key}.svg?v=20261201-arrow`;
     image.alt = `MIMIC Universe Harness 接入示意：${routes[key].name}。任务与病例、通用 Agent 运行循环、任务工具、输出与独立评测。`;
     root.dataset.route = key;
     root.querySelector('.harness-replay-link').textContent = `查看${key==='medenv'?'问诊':key==='icu'?'预警':'EHRQA'}轨迹 ↓`;
@@ -61,7 +61,7 @@
   });
   for (const key of Object.keys(routes)) {
     const preload = new Image();
-    preload.src = `assets/harness/harness-${key}.svg`;
+    preload.src = `assets/harness/harness-${key}.svg?v=20261201-arrow`;
   }
   window.addEventListener('mimic-routechange', event => select(event.detail.route, false));
   select(window.mimicReplay.route, false);

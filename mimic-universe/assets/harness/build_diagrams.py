@@ -68,7 +68,7 @@ def diagram(key):
  for y,num,title,sub in [(121,'①','组织上下文','Memory · 按需加载资源'),(201,'②','模型决策','选择工具 / 提交答案'),(281,'③','执行与反馈','参数校验 / 结果 / 错误')]:
   a += [rect(462,y,280,62,'#ffffff','#b5cadd',7),text(477,y+26,num+' '+title,21,bold=True),text(477,y+50,sub,17,MUTED)]
  for y in [183,263]:a.append(arrow(f'M602 {y+1}V{y+14}'))
- a += [arrow('M462 372H375V323'),arrow('M742 343V372H465'),text(566,391,'更新记忆，进入下一轮',17,MUTED,anchor='middle'),arrow('M770 210H804'),text(792,191,'调用',15,MUTED,anchor='middle'),arrow('M810 252H776'),text(792,279,'返回',15,MUTED,anchor='middle')]
+ a += [arrow('M742 343V372H375V323'),text(566,391,'更新记忆，进入下一轮',17,MUTED,anchor='middle'),arrow('M770 210H804'),text(792,191,'调用',15,MUTED,anchor='middle'),arrow('M810 252H776'),text(792,279,'返回',15,MUTED,anchor='middle')]
  for y,(kind,title,sub) in zip([103,194,285],r['tools']):
   a += [icon(kind,830,y,.56),text(900,y+27,title,21,bold=True),text(900,y+57,sub,15.5,MUTED)]
  a += [text(956,385,r['source'],17,MUTED,anchor='middle'),arrow('M1102 210H1136')]
