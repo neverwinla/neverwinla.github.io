@@ -28,6 +28,8 @@ button{transition:background-color 150ms ease,border-color 150ms ease,color 150m
 @media(hover:hover) and (pointer:fine){.task-item:hover,.filters button:hover{background:var(--blue-soft)}.controls button:hover:not(:disabled){background:var(--blue-soft)}.controls .primary:hover:not(:disabled){background:var(--blue)}.text-button:hover{color:var(--blue);text-decoration:underline;text-underline-offset:4px}}
 @media(prefers-reduced-motion:reduce){button,.primary,.event>summary .chevron{transition:none!important}.click-ripple{display:none}}
 </style>
+<link rel="stylesheet" href="assets/harness/harness.css">
+<script src="assets/harness/harness.js" defer></script>
 </head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
@@ -53,8 +55,31 @@ button{transition:background-color 150ms ease,border-color 150ms ease,color 150m
 <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3"/><rect x="10" y="10" width="4" height="4"/></symbol>
 </defs></svg>
 
-<header class="topbar"><div class="brand">MIMIC Universe <span>/ Trajectories</span></div><div class="topbar-actions"><button id="export" title="导出当前轨迹"><svg aria-hidden="true"><use href="#i-download"/></svg> 导出 JSON</button><button id="theme" aria-label="切换深浅色">深色</button></div></header>
+<header class="topbar"><div class="brand">MIMIC Universe <span>/ Trajectories</span></div><div class="topbar-actions"><button id="harness-nav" class="harness-nav">Harness 架构</button><button id="export" title="导出当前轨迹"><svg aria-hidden="true"><use href="#i-download"/></svg> 导出 JSON</button><button id="theme" aria-label="切换深浅色">深色</button></div></header>
 <main class="page">
+<section class="harness-overview" id="harness-overview" aria-labelledby="harness-title">
+ <header class="harness-header">
+  <div><div class="harness-kicker">MIMIC Universe / Extensible Harness</div>
+   <h1 id="harness-title">一套 Harness，接入不同医疗任务</h1>
+   <p>任务、工具和评分器可以替换；上下文管理、决策循环与轨迹记录共同复用。</p>
+  </div>
+  <button class="harness-toggle" id="harness-toggle" aria-expanded="true" aria-controls="harness-body">收起架构</button>
+ </header>
+ <div id="harness-body">
+  <div class="harness-tabs" role="tablist" aria-label="选择任务接入示意">
+   <button class="harness-tab" id="harness-tab-ehrqa" data-harness-route="ehrqa" role="tab" aria-selected="false" aria-controls="harness-panel" tabindex="-1"><img src="assets/harness/icon-database.svg" alt=""><span><strong>临床计算 · EHRQA</strong><span>已接入 · 13 题真实回放</span></span></button>
+   <button class="harness-tab" id="harness-tab-medenv" data-harness-route="medenv" role="tab" aria-selected="true" aria-controls="harness-panel" tabindex="0"><img src="assets/harness/icon-doctor.svg" alt=""><span><strong>模拟问诊 · MedEnv</strong><span>已接入 · 医生与模拟患者</span></span></button>
+   <button class="harness-tab" id="harness-tab-icu" data-harness-route="icu" role="tab" aria-selected="false" aria-controls="harness-panel" tabindex="-1"><img src="assets/harness/icon-monitor.svg" alt=""><span><strong>ICU 早期预警</strong><span>已接入 · 按观察时点取证</span></span></button>
+  </div>
+  <div class="harness-panel" id="harness-panel" role="tabpanel" aria-labelledby="harness-tab-medenv" tabindex="0">
+   <div class="harness-caption"><strong id="harness-route-name">模拟问诊 · MedEnv</strong><p id="harness-route-description">同一个 Agent 扮演医生，调用 LLM 病人模拟器与检查模拟器，再提交诊断并独立评分。</p></div>
+   <p class="harness-mobile-hint">左右滑动查看完整架构图</p>
+   <div class="harness-diagram-scroll"><img class="harness-diagram" src="assets/harness/harness-medenv.svg" width="1440" height="540" alt="MIMIC Universe 模拟问诊接入示意：任务与病例、共享运行框架、病人和检查模拟器、独立诊断评测。"></div>
+  </div>
+  <div class="harness-bottom"><p><b>扩展任务，复用框架。</b> 上方展示接入关系，下方回放 EHRQA 的真实执行过程。</p><button class="harness-replay-link">查看 EHRQA 真实轨迹 ↓</button></div>
+ </div>
+</section>
+
 <section class="viewer">
 <div class="run-bar"><b id="model-name">Agent runtime</b><span id="batch-kind" class="muted">EHRQA</span><span class="batch-summary" id="batch-summary"></span></div>
 <div class="task-tools"><span>任务</span><label class="search"><input id="task-search" type="search" placeholder="搜索任务…" aria-label="搜索任务"></label><div class="filters" id="task-filters"><button data-filter="all" class="active">全部</button><button data-filter="correct">正确</button><button data-filter="incorrect">错误</button></div></div>

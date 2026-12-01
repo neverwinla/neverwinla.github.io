@@ -1,0 +1,28 @@
+/* Task adapters around a shared runtime. All selectors are scoped to this section. */
+.harness-overview{margin:0 0 30px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.harness-header{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding:24px 24px 19px}
+.harness-kicker{font-size:11px;font-weight:650;letter-spacing:1.5px;color:var(--blue);text-transform:uppercase;margin-bottom:7px}
+.harness-header h1{font-size:25px;line-height:1.4;letter-spacing:-.4px;font-weight:650}
+.harness-header p{margin-top:8px;color:var(--muted);font-size:14px}
+.harness-toggle{font-size:12px;white-space:nowrap;margin-top:3px}
+.harness-tabs{display:flex;gap:10px;padding:0 24px 18px;flex-wrap:wrap}
+.harness-tab{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 16px;min-height:58px;background:var(--soft);border:1px solid var(--line);border-radius:6px;flex:1;min-width:190px}
+.harness-tab img{width:37px;height:40px;object-fit:contain;flex:none}
+.harness-tab strong{display:block;font-size:14px;font-weight:600;line-height:1.6}
+.harness-tab span span{display:block;font-size:11px;color:var(--muted)}
+.harness-tab[aria-selected="true"]{border-color:var(--blue);background:var(--blue-soft);box-shadow:inset 0 -2px 0 var(--blue);color:var(--blue)}
+.harness-panel{border-top:1px solid var(--line)}
+.harness-caption{display:flex;align-items:center;gap:12px;padding:14px 24px 7px;min-height:49px;line-height:1.6}
+.harness-caption strong{font-size:13px;font-weight:650;white-space:nowrap;color:var(--blue)}
+.harness-caption p{color:var(--muted);font-size:13px}
+.harness-diagram-scroll{overflow-x:auto;background:#fff;padding:6px 12px 12px;scrollbar-width:thin}
+.harness-diagram{display:block;width:100%;height:auto;min-width:950px;aspect-ratio:8/3;object-fit:contain;background:#fff}
+.harness-bottom{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:14px 24px;border-top:1px solid var(--line);background:var(--soft)}
+.harness-bottom p{font-size:13px;color:var(--muted)}
+.harness-bottom b{color:var(--ink);font-weight:550}
+.harness-replay-link{white-space:nowrap;font-size:13px;padding:7px 12px;background:var(--blue);color:white;border-color:var(--blue)}
+.harness-replay-link:hover{color:white;filter:brightness(.93)}
+.harness-mobile-hint{display:none}
+.harness-nav{white-space:nowrap}
+@media(max-width:1050px){.harness-header h1{font-size:22px}.harness-caption{display:block}.harness-caption p{margin-top:4px}.harness-bottom{align-items:flex-start}.harness-header{padding:20px}.harness-tabs{padding:0 20px 16px}}
+@media(max-width:720px){.harness-overview{margin-bottom:20px}.harness-header{padding:16px;gap:10px}.harness-kicker{font-size:10px}.harness-header h1{font-size:19px}.harness-header p{font-size:12px}.harness-toggle{padding:5px 8px;font-size:11px}.harness-tabs{padding:0 16px 14px;gap:7px;flex-wrap:nowrap;overflow-x:auto}.harness-tab{min-width:166px;padding:8px 10px}.harness-tab strong{font-size:13px}.harness-tab img{width:30px;height:33px}.harness-caption{padding:12px 16px 4px;min-height:97px}.harness-caption p{font-size:12px}.harness-diagram-scroll{padding:6px}.harness-diagram{min-width:980px}.harness-mobile-hint{display:block;padding:4px 16px;color:var(--muted);font-size:11px}.harness-bottom{padding:12px 16px;flex-direction:column;gap:10px}.harness-bottom p{font-size:12px}.topbar-actions{gap:9px}.topbar-actions .harness-nav{font-size:11px}}
