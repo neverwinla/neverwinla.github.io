@@ -7,9 +7,21 @@ Project index: https://neverwinla.github.io/
 Live site: https://neverwinla.github.io/mimic-universe/
 
 A trajectory viewer exported from `mimic-universe`, with an interactive overview of its extensible agent harness.
+The first section automatically plays silent MP4 recordings of EHRQA, MedEnv and ICU early warning in sequence. Tabs select a recording; **查看完整轨迹** opens that exact case in the existing player below. **Harness 架构** scrolls to the architecture section. Playback pauses out of view, supports native video controls/fullscreen, and starts paused when reduced motion is requested.
 The page replays recorded thinking and SQL character by character, then reveals tool responses and result rows. It supports play/pause, seeking, speed control, fullscreen, task filtering, complete model inputs and evaluation.
 
 Click **播放轨迹** beside the task title to start. Display timing is chosen for readability; original runtime statistics are shown separately.
+
+## Recorded demonstrations
+
+`mimic-universe/assets/demos/` contains three silent H.264 MP4s, JPEG posters and a manifest identifying the exact source recordings and playback speeds. They are browser recordings of the existing Chinese player at 1440 × 810. EHRQA and MedEnv use 1× display playback, ICU uses 2×; all retain the recorded steps and final assessments. Clip timing is the viewer's presentation timing, not the original LLM runtime. No model or clinical tool is invoked during recording.
+
+Regenerate against a local HTTP server with Playwright and an H.264-capable ffmpeg:
+
+```bash
+FFMPEG=/path/to/ffmpeg node mimic-universe/scripts/record_demos.cjs http://localhost:8765/mimic-universe/
+node mimic-universe/tests/demos.browser.cjs http://localhost:8765/mimic-universe/
+```
 
 ```text
 index.html                 # Project index; forwards legacy #run= links

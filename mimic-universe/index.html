@@ -28,6 +28,8 @@ button{transition:background-color 150ms ease,border-color 150ms ease,color 150m
 @media(hover:hover) and (pointer:fine){.task-item:hover,.filters button:hover{background:var(--blue-soft)}.controls button:hover:not(:disabled){background:var(--blue-soft)}.controls .primary:hover:not(:disabled){background:var(--blue)}.text-button:hover{color:var(--blue);text-decoration:underline;text-underline-offset:4px}}
 @media(prefers-reduced-motion:reduce){button,.primary,.event>summary .chevron{transition:none!important}.click-ripple{display:none}}
 </style>
+<link rel="stylesheet" href="assets/demos.css?v=20261202">
+<script src="assets/demos.js?v=20261202" defer></script>
 <link rel="stylesheet" href="assets/harness/harness.css?v=20261201-clean">
 <link rel="stylesheet" href="assets/trajectory.css?v=20261201-zh">
 <script src="assets/harness/harness.js?v=20261201-arrow" defer></script>
@@ -58,6 +60,20 @@ button{transition:background-color 150ms ease,border-color 150ms ease,color 150m
 
 <header class="topbar"><div class="brand">MIMIC Universe <span>/ Trajectories</span></div><div class="topbar-actions"><button id="harness-nav" class="harness-nav">Harness 架构</button><button id="export" title="导出当前轨迹"><svg aria-hidden="true"><use href="#i-download"/></svg> 导出 JSON</button><button id="theme" aria-label="切换深浅色">深色</button></div></header>
 <main class="page">
+<section class="demo-showcase" id="task-demos" aria-labelledby="demo-title">
+ <header class="demo-heading"><h1 id="demo-title">医疗 Agent · 任务演示</h1></header>
+ <div class="demo-tabs" role="tablist" aria-label="选择任务演示">
+  <button class="demo-tab" id="demo-tab-ehrqa" data-demo-route="ehrqa" role="tab" aria-selected="true" aria-controls="demo-panel"><img src="assets/harness/icon-database.svg" alt=""><span>临床计算 · EHRQA</span></button>
+  <button class="demo-tab" id="demo-tab-medenv" data-demo-route="medenv" role="tab" aria-selected="false" aria-controls="demo-panel" tabindex="-1"><img src="assets/harness/icon-doctor.svg" alt=""><span>模拟问诊 · MedEnv</span></button>
+  <button class="demo-tab" id="demo-tab-icu" data-demo-route="icu" role="tab" aria-selected="false" aria-controls="demo-panel" tabindex="-1"><img src="assets/harness/icon-monitor.svg" alt=""><span>ICU 早期预警</span></button>
+ </div>
+ <div class="demo-stage" id="demo-panel" role="tabpanel" aria-labelledby="demo-tab-ehrqa">
+  <video id="demo-video" src="assets/demos/ehrqa.mp4" poster="assets/demos/ehrqa.jpg" width="1440" height="810" autoplay muted playsinline controls preload="metadata" aria-label="临床计算 · EHRQA：真实轨迹中文回放录像">浏览器不支持视频播放，可<a href="assets/demos/ehrqa.mp4">下载临床计算录像</a>。</video>
+ </div>
+ <div class="demo-footer"><button id="demo-toggle" type="button" aria-controls="demo-video">暂停演示</button><div class="demo-links"><button class="text-button" id="demo-trajectory">查看完整轨迹 ↓</button><button class="text-button" id="demo-architecture">Harness 架构 ↓</button></div></div>
+</section>
+
+
 <section class="harness-overview" id="harness-overview" aria-labelledby="harness-title">
  <header class="harness-header">
   <h1 id="harness-title">Agent Harness</h1>

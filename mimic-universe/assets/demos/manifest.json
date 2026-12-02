@@ -1,0 +1,41 @@
+[
+  {
+    "route": "ehrqa",
+    "id": "first_day_sofa__variant_3",
+    "speed": 1,
+    "duration": 29.271760592348826,
+    "steps": 5,
+    "videoSeconds": 34.349,
+    "bytes": 2018514,
+    "language": "zh-CN",
+    "recorded": "2026-12-02",
+    "width": 1440,
+    "height": 810
+  },
+  {
+    "route": "medenv",
+    "id": "medenv__20000057",
+    "speed": 1,
+    "duration": 32.07058823529412,
+    "steps": 7,
+    "videoSeconds": 37.151,
+    "bytes": 1346036,
+    "language": "zh-CN",
+    "recorded": "2026-12-02",
+    "width": 1440,
+    "height": 810
+  },
+  {
+    "route": "icu",
+    "id": "icu__stay30045159",
+    "speed": 2,
+    "duration": 76.29656108597285,
+    "steps": 12,
+    "videoSeconds": 43.22,
+    "bytes": 3899517,
+    "language": "zh-CN",
+    "recorded": "2026-12-02",
+    "width": 1440,
+    "height": 810
+  }
+]
